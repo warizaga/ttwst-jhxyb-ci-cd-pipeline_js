@@ -1,0 +1,34 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: eslint
+spec:
+  description: Runs ESLint on the source code.
+  workspaces:
+    - name: source
+  params:
+    - name: image
+      type: string
+      default: "node:18-alpine"
+    - name: args
+      type: array
+      default: ["."]
+  steps:
+    - name: lint
+      image: $(params.image)
+      workingDir: $(workspaces.source.path)
+      securityContext:
+        runAsNonRoot: false
+        runAsUser: 0
+      env:
+        - name: HOME
+          value: /tmp
+      args: ["$(params.args[*])"]
+      script: |
+        #!/bin/sh
+        set -e
+        npm install
+        if [ ! -x node_modules/.bin/eslint ]; then
+          npm install --no-save eslint@8
+        fi
+        npx eslint "$@"
